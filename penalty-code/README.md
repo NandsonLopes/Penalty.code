@@ -13,10 +13,6 @@ HTML5, CSS3, JavaScript puro (sem bibliotecas), LocalStorage, Web Audio API e We
 ## Como executar localmente
 Extraia o projeto e abra `index.html` no navegador (duplo clique). Não precisa de servidor.
 
-## Publicar no GitHub Pages
-1. Crie um repositório e envie todos os arquivos (`index.html` na raiz).
-2. **Settings → Pages → Deploy from a branch** → `main` / `(root)`.
-3. O jogo ficará em `https://SEU-USUARIO.github.io/NOME-DO-REPO/`.
 
 ## Mecânicas
 - **Posição × direção:** o jogador tem uma posição na grade e uma direção (N, E, S, W). **GIRAR** muda só a direção; **AVANÇAR** (2 casas) e **DAR UM PASSO** (1 casa) andam para a *frente*. Ele só se move quando você manda andar.
