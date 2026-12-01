@@ -1,0 +1,310 @@
+/* js/game.js — Controlador da tela de jogo: missão, comandos (clique e arrastar), sequência, execução, pausa e resultados. */
+(function (PC) {
+  const $ = id => document.getElementById(id);
+  const D = () => PC.commands.DEFS;
+  const S = { id: 0, base: null, cfg: null, challenge: false, shots: 0, failed: 0, tries: 0, running: false, afterRun: false, keepPaused: false };
+  const opt = (arr, sel, label) => arr.map(v => '<option value="' + v + '"' + (v === sel ? ' selected' : '') + '>' + label(v) + '</option>').join('');
+  const world = () => S.cfg.world(S.shots);
+
+  /** Fase + sobreposições do Modo Desafio (se ativo). */
+  function cfgFor(L, challenge) {
+    const c = Object.assign({}, L);
+    if (challenge && L.challenge) Object.assign(c, L.challenge, { isChallenge: true });
+    return c;
+  }
+
+  /* ---------- Renderização ---------- */
+  function updateHud() {
+    const n = PC.commands.count();
+    $('hud-blocks').textContent = S.cfg.maxBlocks ? n + '/' + S.cfg.maxBlocks : n;
+    $('hud-par').textContent = S.cfg.par;
+    $('hud-attempt').textContent = S.tries + 1;
+  }
+
+  function renderMission() {
+    const c = S.cfg, w = world(), Z = PC.logic.ZP;
+    $('game-title').textContent = 'Fase ' + c.id + ' — ' + c.name;
+    const lines = ['🧤 ' + c.keeperInfo + ' <strong>Agora: ' + (w.keeper.start === 'centro' ? 'no centro' : 'à ' + w.keeper.start) + '.</strong>'];
+    if (w.defender) lines.push('🛡️ <strong>Zagueiro na zona ' + w.defender.zone + '.</strong> Chutes nessa zona são bloqueados.');
+    if (w.wind) lines.push('🌬️ <strong>Vento para a ' + w.wind + '.</strong> Empurra chutes fracos e médios 1 zona para o lado; chutes fortes resistem.');
+    $('mission').innerHTML =
+      '<h3>🎯 MISSÃO' + (c.isChallenge ? ' · MODO DESAFIO' : '') + '</h3><p>' + c.mission + '</p>' +
+      '<p class="chips"><span class="chip">' + c.concept + '</span><span class="chip chip-par">⛳ Par: ' + c.par + ' blocos</span>' +
+      (c.maxBlocks ? '<span class="chip chip-limit">🚧 Limite: ' + c.maxBlocks + ' blocos</span>' : '') + '</p>' +
+      '<p class="keeper-info">' + lines.join('<br>') + '</p>' +
+      '<details><summary>💡 Dica</summary><p>' + c.tip + '</p></details>' +
+      '<details><summary>📏 Regras do campo</summary><ul>' +
+      '<li>Cada pontinho é uma casa. ANDAR (AVANÇAR = 2, DAR UM PASSO = 1) vai sempre para a <strong>frente</strong> de onde o jogador olha.</li>' +
+      '<li>GIRAR só vira o jogador 90°, <strong>não anda</strong>. Para andar, use um comando de andar.</li>' +
+      '<li>Para chutar, fique na <strong>casa dourada</strong> (logo atrás da bola) olhando para o gol.</li>' +
+      '<li>Se o goleiro pular para a zona do chute, ele defende. Chute fraco é lento: o goleiro costuma alcançar.</li>' +
+      '<li>Nas fases difíceis, FORÇA FORTE nos cantos pode ir para fora.</li>' +
+      '<li>Estrelas "estilo golfe": quanto menos blocos, melhor. FORÇA não conta como bloco.</li></ul></details>';
+    updateHud();
+  }
+
+  function renderPalette() {
+    $('cmd-palette').innerHTML = PC.commands.GROUPS.map(g => {
+      const ids = g.ids.filter(id => S.cfg.allowed.includes(id));
+      if (!ids.length) return '';
+      return '<div class="cmd-group"><h4>' + g.title + '</h4><div class="cmd-grid">' + ids.map(id =>
+        '<div class="cmd-btn cmd-' + g.id + '" role="button" tabindex="0" draggable="true" data-add="' + id + '" title="' + D()[id].desc + '">' +
+        '<span class="cmd-icon" aria-hidden="true">' + D()[id].icon + '</span><span class="cmd-text"><strong>' + D()[id].label + '</strong><small>' + D()[id].desc + '</small></span></div>'
+      ).join('') + '</div></div>';
+    }).join('');
+  }
+
+  function itemHtml(it, i) {
+    const C = PC.commands;
+    let body = '<strong>' + D()[it.type].label + '</strong>';
+    if (it.type === 'repetir') {
+      body = '<strong>REPETIR</strong> <select data-field="times" aria-label="Quantidade de vezes">' + opt([2, 3, 4, 5], it.times, v => v + ' vezes') + '</select>' +
+        ' <select data-field="inner" aria-label="Comando repetido">' + opt(C.INNER, it.inner, v => D()[v].label) + '</select>';
+    } else if (it.type === 'se') {
+      body = '<strong>SE</strong> <select data-field="cond" aria-label="Condição">' + opt(S.cfg.conds, it.cond, v => C.COND_LABEL[v]) + '</select>' +
+        '<span class="se-line">ENTÃO <select data-field="yes" aria-label="Se verdadeiro">' + opt(C.DIRS, it.yes, v => D()[v].label) + '</select></span>' +
+        '<span class="se-line">SENÃO <select data-field="no" aria-label="Se falso">' + opt(C.DIRS, it.no, v => D()[v].label) + '</select></span>';
+    }
+    return '<li class="seq-item' + (it.type === 'se' || it.type === 'repetir' ? ' tall' : '') + '" data-uid="' + it.uid + '"><span class="seq-grip" title="Arraste para reordenar" aria-hidden="true">⠿</span>' +
+      '<span class="seq-num">' + (i + 1) + '</span><span class="seq-icon" aria-hidden="true">' + D()[it.type].icon + '</span>' +
+      '<div class="seq-main">' + body + '</div><div class="seq-ctl">' +
+      '<button type="button" data-act="up" aria-label="Subir comando ' + (i + 1) + '">▲</button>' +
+      '<button type="button" data-act="down" aria-label="Descer comando ' + (i + 1) + '">▼</button>' +
+      '<button type="button" data-act="del" aria-label="Remover comando ' + (i + 1) + '">✕</button></div></li>';
+  }
+
+  /** Posição vertical de cada bloco (para a animação de encaixe FLIP). */
+  function snapshot() {
+    const m = {};
+    document.querySelectorAll('.seq-item').forEach(li => { m[li.dataset.uid] = li.getBoundingClientRect().top; });
+    return m;
+  }
+
+  /** Animação de encaixe suave: blocos novos "pulam" para dentro; os demais deslizam para o novo lugar. */
+  function flip(before, snapUid) {
+    if (!PC.fx.enabled()) return;
+    document.querySelectorAll('.seq-item').forEach(li => {
+      const id = li.dataset.uid, was = before[id], isSnap = String(snapUid) === id;
+      if (was == null) {
+        li.animate([{ transform: 'scale(.55)', opacity: 0 }, { transform: 'scale(1.07)', opacity: 1, offset: .6 }, { transform: 'scale(1)', opacity: 1 }], { duration: 280, easing: 'ease-out' });
+        return;
+      }
+      const dy = was - li.getBoundingClientRect().top;
+      if (isSnap) li.animate([{ transform: 'translateY(' + dy + 'px) scale(1)' }, { transform: 'translateY(0) scale(1.05)', offset: .65 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+      else if (Math.abs(dy) > 1) li.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 240, easing: 'ease-out' });
+    });
+  }
+
+  /** Brilho no próximo comando recomendado (fases guiadas). */
+  function renderGuide() {
+    const g = S.cfg.guide, hint = $('guide-hint');
+    document.querySelectorAll('.cmd-btn.guide-next').forEach(b => b.classList.remove('guide-next'));
+    if (!g || S.challenge) { hint.hidden = true; return; }
+    const seq = PC.commands.get(), n = Math.min(seq.length, g.length);
+    let off = false;
+    for (let i = 0; i < n; i++) if ([].concat(g[i]).indexOf(seq[i].type) < 0) off = true;
+    hint.hidden = false;
+    if (off) { hint.textContent = '🤔 Você saiu do passo a passo — tudo bem! Para voltar ao caminho guiado, use DESFAZER ÚLTIMO COMANDO.'; return; }
+    if (seq.length >= g.length) { hint.textContent = '✅ Sequência completa! Ajuste o que quiser e aperte EXECUTAR.'; return; }
+    const next = [].concat(g[seq.length]);
+    hint.textContent = next.length > 1 ? '👉 Próximo: escolha para onde chutar (brilho amarelo).' : '👉 Próximo: ' + D()[next[0]].label;
+    next.forEach(t => { const b = document.querySelector('.cmd-btn[data-add="' + t + '"]'); if (b) b.classList.add('guide-next'); });
+  }
+
+  function renderSequence(snapUid, before) {
+    const seq = PC.commands.get(), v = PC.logic.validate(seq, S.cfg);
+    $('seq-list').innerHTML = seq.length ? seq.map(itemHtml).join('') : '<li class="seq-empty">Clique ou arraste os comandos para cá para montar sua jogada.</li>';
+    $('seq-preview').textContent = seq.length ? 'Leitura: ' + seq.map(PC.logic.describe).join(' → ') : '';
+    $('seq-status').textContent = (v.ok ? '✅ ' : '⚠️ ') + v.msg;
+    $('seq-status').className = 'seq-status ' + (v.ok ? 'ok' : 'warn');
+    $('btn-undo').disabled = $('btn-clear').disabled = !seq.length;
+    if (before) flip(before, snapUid);
+    renderGuide();
+    updateHud();
+  }
+
+  function resetField() {
+    const w = world();
+    PC.player.reset(S.cfg.start);
+    PC.ball.reset();
+    PC.goalkeeper.reset(w.keeper.start);
+    PC.defender.show(w.defender ? w.defender.zone : null);
+    PC.field.setWind(w.wind);
+    PC.field.setAim(null);
+    $('stage').classList.remove('goal-flash');
+    $('feedback').hidden = true;
+    $('exec-caption').textContent = 'Monte sua jogada e aperte EXECUTAR.';
+    S.afterRun = false;
+  }
+
+  /* ---------- Edição da sequência ---------- */
+  /** Se a última tentativa já terminou, volta o campo ao início antes de qualquer edição. */
+  function touch() { if (S.afterRun) resetField(); }
+
+  function addBlock(type, index) {
+    if (S.running) return;
+    touch();
+    const before = snapshot(), r = PC.commands.insert(type, index);
+    if (r.status === 'max') { PC.nav.toast('Limite de ' + PC.commands.MAX + ' comandos atingido.'); return; }
+    if (r.status === 'limit') { PC.audio.play('error'); PC.nav.toast('Limite de ' + S.cfg.maxBlocks + ' blocos nesta fase! Remova algum para encaixar este (FORÇA não conta).'); return; }
+    if (r.status !== 'ok') return;
+    PC.audio.play('click');
+    renderSequence(r.item.uid, before);
+    const li = document.querySelector('.seq-item[data-uid="' + r.item.uid + '"]');
+    if (li && index == null) $('seq-list').scrollTop = $('seq-list').scrollHeight;
+  }
+
+  /* ---------- Controle da execução ---------- */
+  function lock(on) {
+    const g = $('screen-game');
+    g.classList.toggle('is-running', on);
+    g.querySelectorAll('button, select').forEach(el => { if (el.id !== 'btn-pause') el.disabled = on; });
+    g.querySelectorAll('.cmd-btn').forEach(el => el.setAttribute('aria-disabled', String(on)));
+    if (!on) $('btn-undo').disabled = $('btn-clear').disabled = !PC.commands.get().length;
+  }
+
+  function highlight(uid, cls) {
+    const li = document.querySelector('.seq-item[data-uid="' + uid + '"]');
+    if (!li) return;
+    li.classList.remove('running', 'done', 'error');
+    li.classList.add(cls);
+    if (cls === 'running') {   // rola só a lista (não a página), para o campo continuar visível
+      const list = $('seq-list');
+      if (li.offsetTop < list.scrollTop || li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = li.offsetTop - list.clientHeight / 2;
+    }
+  }
+
+  function caption(s) {
+    const seq = PC.commands.get(), idx = seq.findIndex(i => i.uid === s.uid);
+    if (idx < 0) return;
+    let t = 'Passo ' + (idx + 1) + ': ' + PC.logic.describe(seq[idx]);
+    if (s.tag) t += ' (vez ' + s.tag + ')';
+    if (s.note) t += ' → ' + s.note;
+    $('exec-caption').textContent = t;
+  }
+
+  function showFeedback(fb) {
+    $('feedback').className = 'feedback fb-' + fb.type;
+    $('fb-title').textContent = fb.title;
+    $('fb-text').textContent = fb.text;
+    $('feedback').hidden = false;
+    $('fb-retry').focus();
+  }
+
+  async function execute() {
+    if (S.running) return;
+    const seq = PC.commands.get(), v = PC.logic.validate(seq, S.cfg);
+    if (!v.ok) { PC.audio.play('error'); PC.nav.toast(v.msg); return; }
+    resetField();
+    const sim = PC.logic.simulate(seq, S.cfg, S.shots);
+    S.running = true; S.tries++;
+    lock(true); renderMission();
+    $('stage').scrollIntoView({ block: 'center', behavior: 'smooth' }); // no celular, mostra o campo
+    const done = await PC.exec.run(sim, { highlight, caption });
+    if (!done) return;                       // cancelada (reiniciar fase / voltar ao menu)
+    S.running = false; S.afterRun = true;
+    lock(false);
+    if (sim.shot) S.shots++;
+    renderMission();
+    await outcome(sim, seq);
+  }
+
+  async function outcome(sim, seq) {
+    const c = S.cfg, fb = PC.logic.feedback(sim, c), goal = !!sim.shot && sim.shot.result === 'gol';
+    PC.storage.addStats(goal ? 1 : 0, 1);
+    if (!goal) { S.failed++; showFeedback(fb); return; }
+    $('exec-caption').textContent = 'GOOOL! 🎉';
+    if (!(await PC.exec.wait(1900))) return;   // tempo para a comemoração
+    const r = PC.score.compute(c, S.failed, sim, seq);
+    if (S.challenge) PC.storage.saveChallenge(c.id, r.points, r.stars, r.blocks);
+    else PC.storage.saveLevelResult(c.id, r.points, r.stars, r.blocks);
+    const fresh = PC.achievements.check({ cfg: c, r, sim, seq, failed: S.failed, challenge: S.challenge });
+    PC.score.render({ cfg: c, r, sim, fb, failed: S.failed, attempts: S.failed + 1, fresh, challenge: S.challenge });
+    PC.audio.play('success');
+    PC.nav.show('result');
+    if (fresh.length) PC.nav.toast('🏅 Nova conquista: ' + fresh[0].name + (fresh.length > 1 ? ' (+' + (fresh.length - 1) + ')' : ''));
+  }
+
+  function restart() {
+    PC.exec.abort();
+    S.running = false; S.shots = 0; S.failed = 0; S.tries = 0; S.afterRun = false;
+    PC.commands.setContext({ conds: S.cfg.conds, max: S.cfg.maxBlocks });
+    PC.commands.load(S.cfg.preset || []);
+    lock(false);
+    renderMission(); renderPalette(); renderSequence(); resetField();
+  }
+
+  function start(id, challenge) {
+    const L = PC.LEVELS[id - 1];
+    if (!L) return;
+    S.id = id; S.base = L; S.challenge = !!challenge && !!L.challenge; S.cfg = cfgFor(L, S.challenge);
+    PC.currentLevel = id;
+    restart();
+    PC.nav.show('game');
+  }
+
+  function leave(target) { PC.exec.abort(); S.running = false; lock(false); PC.nav.show(target); }
+  function openPause() { PC.exec.pause(); PC.nav.openModal('modal-pause'); }
+
+  /* ---------- Eventos ---------- */
+  function init() {
+    PC.field.build($('stage'));
+    PC.player.create(); PC.defender.create(); PC.ball.create(); PC.goalkeeper.create();
+
+    const palette = $('cmd-palette');
+    palette.addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (b) addBlock(b.dataset.add, null); });
+    palette.addEventListener('keydown', e => {
+      const b = e.target.closest('[data-add]');
+      if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); addBlock(b.dataset.add, null); }
+    });
+
+    $('seq-list').addEventListener('click', e => {
+      const b = e.target.closest('[data-act]'), li = e.target.closest('.seq-item');
+      if (!b || !li || S.running) return;
+      const id = Number(li.dataset.uid);
+      touch();
+      const before = snapshot();
+      if (b.dataset.act === 'up') PC.commands.move(id, -1);
+      else if (b.dataset.act === 'down') PC.commands.move(id, 1);
+      else PC.commands.remove(id);
+      PC.audio.play('click');
+      renderSequence(b.dataset.act === 'del' ? null : id, before);
+    });
+
+    $('seq-list').addEventListener('change', e => {
+      const sel = e.target.closest('select[data-field]'), li = e.target.closest('.seq-item');
+      if (!sel || !li) return;
+      touch();
+      PC.commands.update(Number(li.dataset.uid), { [sel.dataset.field]: sel.dataset.field === 'times' ? Number(sel.value) : sel.value });
+      renderSequence();
+    });
+
+    // Arrastar e soltar: paleta → lista (novo), lista → lista (reordenar), lista → paleta (remover)
+    PC.dnd.init({
+      palette, list: $('seq-list'), canDrag: () => !S.running,
+      onInsert: (type, i) => addBlock(type, i),
+      onMove: (uid, i) => { touch(); const before = snapshot(); PC.commands.moveTo(uid, i); PC.audio.play('click'); renderSequence(uid, before); },
+      onRemove: uid => { touch(); const before = snapshot(); PC.commands.remove(uid); PC.audio.play('click'); renderSequence(null, before); }
+    });
+
+    $('btn-run').addEventListener('click', execute);
+    $('btn-undo').addEventListener('click', () => { touch(); const b = snapshot(); PC.commands.undo(); PC.audio.play('click'); renderSequence(null, b); });
+    $('btn-clear').addEventListener('click', () => { touch(); PC.commands.clear(); PC.audio.play('click'); renderSequence(); });
+    $('btn-reset').addEventListener('click', () => { if (!S.running) { resetField(); renderSequence(); PC.audio.play('click'); } });
+    $('fb-retry').addEventListener('click', () => { resetField(); renderSequence(); renderMission(); });
+
+    $('btn-pause').addEventListener('click', openPause);
+    $('pause-restart').addEventListener('click', () => { PC.nav.closeModal(); restart(); });
+    $('pause-menu').addEventListener('click', () => { PC.nav.closeModal(); leave('phases'); });
+    $('pause-tutorial').addEventListener('click', () => { S.keepPaused = true; PC.nav.closeModal(); PC.nav.show('tutorial'); });
+
+    document.addEventListener('pc:modal-closed', e => { if (e.detail === 'modal-pause' && !S.keepPaused) PC.exec.resume(); });
+    document.addEventListener('pc:screen', e => { if (e.detail === 'game' && S.keepPaused) { S.keepPaused = false; openPause(); } });
+
+    $('res-retry').addEventListener('click', () => start(S.id, S.challenge));
+    $('res-next').addEventListener('click', () => start(S.id + 1));
+    $('res-menu').addEventListener('click', () => PC.nav.show('phases'));
+  }
+
+  PC.game = { init, start };
+})(window.PC);

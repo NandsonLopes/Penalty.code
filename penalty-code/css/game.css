@@ -1,0 +1,172 @@
+/* css/game.css — Tela de jogo: campo, sprites, comandos, sequência, feedback e resultado. */
+.game-bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin-bottom: 14px; }
+.game-title { margin: 0; font-size: clamp(1.05rem, 3.4vw, 1.6rem); text-align: center; }
+.game-hud { font-weight: 800; color: var(--yellow); text-align: right; }
+.game-layout { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.panel-col { display: grid; gap: 14px; }
+.panel-col .card { padding: 16px; }
+.panel-col h3 { margin: 0 0 10px; color: var(--yellow); font-size: 1rem; letter-spacing: .06em; }
+@media (max-width: 900px) { .game-layout { grid-template-columns: 1fr; } }
+
+/* Campo */
+.field-col { position: sticky; top: 8px; }
+@media (max-width: 900px) { .field-col { position: static; } }
+.stage-wrap { position: relative; width: min(100%, 520px, calc(68vh * .8)); margin: 0 auto; }
+.stage { position: relative; width: 100%; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 18px; border: 3px solid var(--navy-3); box-shadow: var(--shadow); background: #1f9d4a; }
+.pitch { position: absolute; inset: 0; width: 100%; height: 100%; }
+.zone { position: absolute; top: 6.4%; height: 6.4%; width: 14.67%; background: rgba(250, 204, 21, 0); transition: background .2s; }
+.zone.on { background: rgba(250, 204, 21, .5); }
+.zone-esquerda { left: 28%; } .zone-centro { left: 42.67%; } .zone-direita { left: 57.33%; }
+.caption { margin: 10px auto 0; max-width: 520px; text-align: center; font-weight: 800; color: var(--yellow); min-height: 1.5em; }
+
+/* Sprites */
+.sprite { position: absolute; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); pointer-events: none;
+  transition: left var(--dur, 0ms) ease-in-out, top var(--dur, 0ms) ease-in-out, transform var(--dur, 0ms) ease-out; }
+.sprite svg { display: block; width: 100%; height: auto; overflow: visible; }
+.player { width: 11%; z-index: 3; } .ball { width: 5.5%; z-index: 4; } .keeper { width: 14%; z-index: 2; }
+.ball { transition-timing-function: linear; }
+
+/* Feedback sobre o campo */
+.feedback { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 10; display: grid; gap: 8px; padding: 14px; border-radius: 14px; background: rgba(11, 23, 48, .96); border: 3px solid var(--danger); box-shadow: var(--shadow); }
+.feedback strong { font-size: 1.15rem; } .feedback p { margin: 0; }
+.fb-gol { border-color: var(--green); } .fb-defesa, .fb-fora { border-color: var(--yellow); }
+
+/* Painel de comandos */
+.mission p { margin: 6px 0; } .mission details { margin-top: 8px; } .mission summary { cursor: pointer; font-weight: 800; color: var(--green); }
+.mission ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: .92rem; }
+.keeper-info { color: var(--muted); }
+.cmd-group h4 { margin: 8px 0 6px; font-size: .78rem; color: var(--muted); letter-spacing: .08em; }
+.cmd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.cmd-btn { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 10px; text-align: left; border-radius: 12px; border: 2px solid #3a5694; background: var(--navy-3); color: var(--white); font: inherit; cursor: pointer; transition: transform .12s, filter .12s; }
+.cmd-btn:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.15); }
+.cmd-btn:disabled { opacity: .5; cursor: not-allowed; }
+.cmd-mov { border-color: #3b82f6; } .cmd-fin { border-color: var(--green); } .cmd-ctl { border-color: var(--yellow); }
+.cmd-icon { font-size: 1.4rem; } .cmd-text strong { display: block; font-size: .8rem; line-height: 1.15; }
+.cmd-text small { display: block; color: var(--muted); font-size: .7rem; line-height: 1.2; }
+
+/* Sequência */
+.seq-list { position: relative; list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; max-height: 340px; overflow-y: auto; }
+.seq-item { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 12px; background: var(--navy); border: 2px solid var(--navy-3); }
+.seq-item.running { border-color: var(--yellow); background: #3a3510; }
+.seq-item.done { border-color: var(--green); }
+.seq-item.error { border-color: var(--danger); background: #3b1414; }
+.seq-num { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--green); color: var(--navy); font-weight: 900; font-size: .85rem; }
+.seq-icon { font-size: 1.3rem; }
+.seq-main { flex: 1; min-width: 0; font-size: .85rem; }
+.seq-main select { max-width: 100%; margin: 2px 0; padding: 4px 6px; border-radius: 8px; border: 2px solid #3a5694; background: var(--navy-3); color: var(--white); font: inherit; font-size: .8rem; }
+.se-line { display: block; padding-left: 8px; }
+.seq-ctl { display: flex; gap: 4px; }
+.seq-ctl button { width: 34px; height: 34px; border: 0; border-radius: 8px; background: var(--navy-3); color: var(--white); cursor: pointer; font: inherit; }
+.seq-ctl button:hover:not(:disabled) { background: #3a5694; } .seq-ctl [data-act="del"] { background: #7f1d1d; }
+.seq-empty { padding: 14px; text-align: center; color: var(--muted); border: 2px dashed var(--navy-3); border-radius: 12px; }
+.seq-preview { margin: 0 0 6px; font-size: .8rem; color: var(--muted); }
+.seq-status { margin: 0 0 10px; font-weight: 800; } .seq-status.ok { color: var(--green); } .seq-status.warn { color: var(--yellow); }
+.seq-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seq-actions .btn-primary { grid-column: 1 / -1; min-height: 54px; font-size: 1.1rem; }
+.seq-actions .btn { font-size: .8rem; padding: 8px 10px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; transform: none; filter: none; }
+
+/* Resultado e vitória */
+.result-card { position: relative; z-index: 2; max-width: 600px; margin: 16px auto; text-align: center; display: grid; gap: 14px; }
+.result-card h2 { margin: 0; font-size: clamp(1.5rem, 5vw, 2.2rem); color: var(--yellow); }
+.result-banner { font-size: 2.2rem; font-weight: 900; }
+.stars-big { font-size: 3rem; letter-spacing: 6px; color: #475569; }
+.stars-big .on { color: var(--yellow); text-shadow: 0 0 14px rgba(250, 204, 21, .6); }
+.result-stats { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+.result-stats div { background: var(--navy); border-radius: 12px; padding: 10px; }
+.result-stats dt { font-size: .75rem; color: var(--muted); } .result-stats dd { margin: 0; font-size: 1.3rem; font-weight: 900; color: var(--green); }
+.result-fb { margin: 0; } .result-hints { margin: 0; padding-left: 20px; text-align: left; color: var(--yellow); }
+.concept-box { margin: 0; padding: 12px; border-radius: 12px; background: rgba(34, 197, 94, .15); border: 2px solid var(--green); text-align: left; }
+.victory-extra p { margin: 8px 0; }
+.is-victory .result-card { border-color: var(--yellow); } .is-victory .result-banner { font-size: 4rem; }
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.confetti span { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px; animation: fall 3s linear infinite; }
+
+/* Celular: cabeçalho do jogo em duas linhas */
+@media (max-width: 520px) {
+  .game-bar { grid-template-columns: auto 1fr; }
+  .game-title { grid-column: 1 / -1; grid-row: 2; }
+  .stage-wrap { width: min(100%, calc(60vh * .8)); }
+  .seq-actions { grid-template-columns: 1fr; }
+}
+
+/* ===== Versão 2: HUD, guia, arrastar e soltar, vento, zagueiro, conquistas ===== */
+.game-hud { display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end; font-weight: 800; color: var(--muted); font-size: .85rem; }
+.game-hud strong { color: var(--yellow); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-par { background: #14532d; } .chip-limit { background: #7c2d12; }
+
+/* Paleta: itens arrastáveis (div role=button) */
+.cmd-btn { cursor: grab; user-select: none; }
+.cmd-btn:active { cursor: grabbing; }
+.cmd-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; pointer-events: none; }
+.cmd-btn:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.drag-tip { margin: 0 0 8px; font-size: .8rem; color: var(--muted); }
+.guide-hint { margin: 0 0 8px; font-weight: 800; color: var(--yellow); }
+.cmd-btn.guide-next { border-color: var(--yellow); box-shadow: 0 0 0 3px rgba(250, 204, 21, .5); animation: guideGlow 1.1s ease-in-out infinite alternate; }
+@keyframes guideGlow { to { box-shadow: 0 0 0 8px rgba(250, 204, 21, .1); } }
+#cmd-palette { position: relative; border-radius: 12px; }
+#cmd-palette.drop-delete { outline: 3px dashed var(--danger); outline-offset: 4px; }
+#cmd-palette.drop-delete::after { content: "🗑️ Solte aqui para remover o bloco"; position: absolute; inset: 0; display: grid; place-items: center; background: rgba(127, 29, 29, .88); border-radius: 12px; font-weight: 900; }
+
+/* Lista da jogada: alça, bloco sendo arrastado e indicador de encaixe */
+.seq-list { min-height: 78px; transition: outline-color .15s; }
+.seq-list.drag-over { outline: 2px dashed var(--green); outline-offset: 4px; border-radius: 12px; }
+.seq-grip { cursor: grab; color: var(--muted); font-size: 1.15rem; padding: 0 2px; user-select: none; touch-action: none; }
+.seq-item.dragging { opacity: .35; }
+.drop-indicator { list-style: none; height: 6px; margin: -3px 0; border-radius: 6px; background: var(--yellow); box-shadow: 0 0 12px rgba(250, 204, 21, .9); }
+body.is-dragging .seq-empty { border-color: var(--green); color: var(--green); }
+
+/* Vento, zagueiro e efeitos */
+.wind-badge { position: absolute; top: 8px; right: 8px; z-index: 6; padding: 4px 10px; border-radius: 999px; background: rgba(11, 23, 48, .88); border: 2px solid #38bdf8; font-weight: 800; font-size: .78rem; }
+.wind-lines { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.wind-lines i { position: absolute; left: -20%; height: 2px; width: 14%; border-radius: 2px; background: rgba(255, 255, 255, .55); animation: windFlow 2.2s linear infinite; }
+.wind-lines.to-esq i { animation-name: windFlowL; }
+.defender { width: 10%; z-index: 2; }
+.defender svg { animation: sway 1.4s ease-in-out infinite alternate; }
+.kick-ring { animation: ringPulse 1.4s ease-in-out infinite; }
+.fx-particle { position: absolute; z-index: 8; pointer-events: none; }
+
+/* Conquistas */
+.ach-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ach { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 12px; background: var(--navy); border: 2px solid var(--navy-3); opacity: .6; }
+.ach.on { opacity: 1; border-color: var(--yellow); }
+.ach-icon { font-size: 1.6rem; width: 36px; text-align: center; }
+.ach small { display: block; color: var(--muted); }
+.ach-new { text-align: left; padding: 10px 14px; border-radius: 12px; background: rgba(250, 204, 21, .12); border: 2px solid var(--yellow); }
+.ach-new ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.phase-grid li { display: grid; gap: 6px; align-content: start; }
+.phase-challenge { padding: 8px 12px; border-radius: 999px; border: 2px dashed var(--yellow); background: rgba(250, 204, 21, .1); color: var(--yellow); font: inherit; font-weight: 800; cursor: pointer; }
+.phase-challenge:hover { background: rgba(250, 204, 21, .22); }
+
+/* Tutorial: mini campo (virar × andar) */
+.t-mini { margin: 10px 0; display: grid; gap: 8px; justify-items: center; }
+.t-mgrid { display: grid; grid-template-columns: repeat(5, 46px); gap: 4px; padding: 8px; border-radius: 12px; background: repeating-linear-gradient(90deg, #1f9d4a 0 46px, #1a8d41 46px 92px); }
+.t-cell { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 8px; border: 1px dashed rgba(255, 255, 255, .35); font-size: 1.6rem; }
+.t-cell.me { background: rgba(250, 204, 21, .35); border-style: solid; }
+.t-mctl { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.t-mctl .btn { font-size: .75rem; padding: 6px 12px; min-height: 40px; }
+
+/* Telas largas: paleta e "Minha Jogada" lado a lado (arrastar e soltar sem rolar a página) */
+@media (min-width: 1180px) {
+  .game-layout { grid-template-columns: minmax(0, 480px) minmax(0, 1fr); }
+  .panel-col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .panel-col .mission { grid-column: 1 / -1; }
+}
+
+/* Corrige blocos largos (SE/SENÃO) estourando a coluna: a lista tem 1 coluna flexível e os botões nunca encolhem */
+.seq-list { grid-template-columns: minmax(0, 1fr); }
+.seq-item { min-width: 0; }
+.seq-main { min-width: 0; }
+.seq-main select { max-width: 100%; }
+.seq-ctl { flex: none; }
+.se-line select { width: calc(100% - 56px); }
+.seq-grip, .seq-num, .seq-icon { flex: none; }
+
+/* Blocos com campos (REPETIR, SE/SENÃO): os campos ocupam uma linha própria, com a largura toda */
+.seq-item.tall { flex-wrap: wrap; }
+.seq-item.tall .seq-ctl { margin-left: auto; }
+.seq-item.tall .seq-main { order: 9; flex: 1 1 100%; }
+.seq-item.tall .seq-main select { width: auto; min-width: 120px; }
+.se-line { display: flex; align-items: center; gap: 8px; padding: 2px 0 0 8px; }
+.se-line select { flex: 1; width: auto; }
