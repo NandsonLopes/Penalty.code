@@ -1,0 +1,53 @@
+/* css/style.css — Base: variáveis, reset, botões, cartões, modais e toast. */
+:root {
+  --navy: #0b1730; --navy-2: #13264d; --navy-3: #1d3668;
+  --green: #22c55e; --green-d: #15803d; --yellow: #facc15; --white: #f8fafc;
+  --muted: #b4c2de; --danger: #ef4444; --radius: 16px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .4);
+  --font: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100vh; font-family: var(--font); color: var(--white); background: var(--navy); line-height: 1.45; }
+[hidden] { display: none !important; }
+
+/* Fundo: gramado listrado sobre azul-marinho */
+.pitch-bg {
+  position: fixed; inset: 0; z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(34, 197, 94, .25), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(34, 197, 94, .10) 0 90px, rgba(34, 197, 94, .03) 90px 180px),
+    linear-gradient(180deg, var(--navy), #0a2230);
+}
+
+#app { max-width: 1400px; margin: 0 auto; padding: 24px 16px 48px; }
+.screen { display: none; }
+.screen.is-active { display: block; }
+h1, h2 { outline: none; }
+
+.card { background: rgba(19, 38, 77, .92); border: 2px solid var(--navy-3); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); }
+
+/* Botões */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 10px 18px; border: 0; border-radius: 999px;
+  font: inherit; font-weight: 800; letter-spacing: .04em; color: var(--white);
+  cursor: pointer; transition: transform .15s, filter .15s, box-shadow .15s;
+}
+.btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--yellow); color: var(--navy); box-shadow: 0 5px 0 #b8960b; }
+.btn-secondary { background: var(--navy-3); border: 2px solid #3a5694; }
+.btn-danger { background: var(--danger); }
+.btn-lg { min-height: 58px; font-size: 1.25rem; width: 100%; }
+:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+
+/* Modais */
+.modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(4, 10, 24, .8); }
+.modal-box { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: var(--navy-2); border: 2px solid var(--green); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); display: grid; gap: 14px; }
+.modal-box h2 { margin: 0; color: var(--yellow); }
+.modal-box p { margin: 0; }
+
+/* Toast */
+.toast { position: fixed; left: 50%; bottom: 24px; z-index: 60; max-width: calc(100% - 32px); padding: 12px 20px; border-radius: 999px; background: var(--white); color: var(--navy); font-weight: 700; text-align: center; box-shadow: var(--shadow); opacity: 0; transform: translate(-50%, 20px); pointer-events: none; transition: opacity .25s, transform .25s; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }

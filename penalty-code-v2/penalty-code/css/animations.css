@@ -1,0 +1,46 @@
+/* css/animations.css — Animações globais. "Animações desligadas" e prefers-reduced-motion as desativam. */
+@keyframes screenIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes modalIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes ballBounce { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-14px) rotate(180deg); } }
+
+.screen.is-active { animation: screenIn .35s ease; }
+.modal:not([hidden]) .modal-box { animation: modalIn .25s ease; }
+.logo-ball { animation: ballBounce 2.4s ease-in-out infinite; }
+
+body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Sprites do jogo */
+@keyframes stepA { from { transform: translateY(0); } to { transform: translateY(3px); } }
+@keyframes stepB { from { transform: translateY(3px); } to { transform: translateY(0); } }
+@keyframes kickFoot { 0% { transform: translateY(0); } 60% { transform: translateY(-8px) scale(1.25); } 100% { transform: translateY(-4px) scale(1.1); } }
+@keyframes arc { 0%, 100% { scale: 1; } 50% { scale: 1.8; } }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes hop { 0%, 100% { scale: 1; } 50% { scale: 1.3; } }
+@keyframes shake { 0%, 100% { translate: 0; } 25% { translate: -5px; } 75% { translate: 5px; } }
+@keyframes goalFlash { 0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, .9); } 100% { box-shadow: 0 0 0 40px rgba(250, 204, 21, 0); } }
+@keyframes fall { from { transform: translateY(-20px) rotate(0); } to { transform: translateY(110vh) rotate(720deg); } }
+.boot { transform-box: fill-box; transform-origin: center; }
+.walking .boot-l { animation: stepA .28s ease-in-out infinite alternate; }
+.walking .boot-r { animation: stepB .28s ease-in-out infinite alternate; }
+.kicking .boot-r { animation: kickFoot .35s ease-out forwards; }
+.ball.flying { animation: arc var(--dur) ease-out; }
+.ball.flying svg { animation: spin .4s linear infinite; }
+.keeper.hop { animation: hop var(--dur) ease-in-out; }
+.sprite.shake { animation: shake .4s; }
+.stage.goal-flash { animation: goalFlash 1s ease-out; }
+
+/* ===== Versão 2: vento, zagueiro, comemoração, anel da casa de chute ===== */
+@keyframes windFlow { from { left: -20%; } to { left: 110%; } }
+@keyframes windFlowL { from { left: 110%; } to { left: -20%; } }
+@keyframes sway { from { translate: -3px 0; } to { translate: 3px 0; } }
+@keyframes ringPulse { 0%, 100% { opacity: .95; } 50% { opacity: .35; } }
+@keyframes cheerJump { 0%, 100% { scale: 1; } 20% { scale: 1.55; } 40% { scale: 1.15; } 60% { scale: 1.55; } 80% { scale: 1.15; } }
+@keyframes cheerSpin { to { rotate: 720deg; } }
+@keyframes armL { from { transform: rotate(0); } to { transform: rotate(-75deg) translateY(-3px); } }
+@keyframes armR { from { transform: rotate(0); } to { transform: rotate(75deg) translateY(-3px); } }
+.arm { transform-box: fill-box; transform-origin: center bottom; }
+.player.celebrate { animation: cheerJump 1.6s ease-in-out; }
+.player.celebrate svg { animation: cheerSpin 1.6s ease-in-out; }
+.player.celebrate .arm-l { animation: armL .28s ease-in-out infinite alternate; }
+.player.celebrate .arm-r { animation: armR .28s ease-in-out infinite alternate; }

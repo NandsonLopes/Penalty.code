@@ -1,0 +1,26 @@
+/* css/menu.css — Tela inicial, formulário, modais de configurações e tutorial provisório. */
+.hero { text-align: center; padding: 16px 0 24px; }
+.logo-ball { width: 96px; height: 96px; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .5)); }
+.logo { margin: 8px 0 0; font-size: clamp(2.4rem, 9vw, 4.4rem); font-weight: 900; letter-spacing: .06em; line-height: 1; text-shadow: 0 4px 0 rgba(0, 0, 0, .35); }
+.logo span { color: var(--green); margin-left: .12em; }
+.slogan { margin: 10px 0 0; color: var(--yellow); font-weight: 700; font-size: clamp(1rem, 3.4vw, 1.3rem); }
+
+.menu-card { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; }
+.menu-card label { font-weight: 800; color: var(--muted); }
+.menu-card input[type="text"] { min-height: 50px; padding: 10px 16px; border-radius: 12px; border: 2px solid #3a5694; background: var(--navy); color: var(--white); font: inherit; font-size: 1.1rem; }
+.greeting { margin: 0; min-height: 1.4em; color: var(--green); font-weight: 800; }
+.btn-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.best { margin: 0; text-align: center; color: var(--yellow); font-weight: 800; }
+
+.concept-list { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+
+/* Configurações */
+.switch-row, .range-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; }
+.range-row { flex-direction: column; align-items: stretch; }
+.switch-row input { width: 26px; height: 26px; accent-color: var(--green); }
+.range-row input { width: 100%; accent-color: var(--green); height: 28px; }
+.danger-zone { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--navy-3); }
+
+.tutorial-stub { max-width: 520px; margin: 40px auto; text-align: center; display: grid; gap: 14px; }
+.tutorial-stub h2 { margin: 0; color: var(--yellow); }
+.tutorial-stub p { margin: 0; }
